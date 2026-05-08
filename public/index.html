@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp Auto Warmer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fab fa-whatsapp me-2"></i>
+                WhatsApp Auto Warmer
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text" id="status-indicator">
+                    <i class="fas fa-circle text-danger me-1"></i>
+                    <span id="status-text">Stopped</span>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Alert Messages -->
+        <div id="alert-container"></div>
+
+        <!-- Dashboard Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-white bg-primary">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title">Total Contacts</h6>
+                                <h3 id="total-contacts">0</h3>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-users fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-white bg-success">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6 class="card-title">Connected</h6>
+                                <h3 id="connected-contacts">0</h3>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-check-circle fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Main Control Panel -->
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Contacts Management -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-address-book me-2"></i>
+                            Contacts Management
+                        </h5>
+                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addContactModal">
+                            <i class="fas fa-plus me-1"></i>Add Contact
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped" id="contacts-table">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Phone Number</th>
+                                        <th>Status</th>
+                                        <th>Last Connected</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="contacts-tbody">
+                                    <!-- Contacts will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Message Templates -->
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-comments me-2"></i>
+                            Message Templates
+                        </h5>
+                        <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addTemplateModal">
+                            <i class="fas fa-plus me-1"></i>Add Template
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="templates-container">
+                            <!-- Templates will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- Auto Warmer Control -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-fire me-2"></i>
+                            Auto Warmer Control
+                        </h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="mb-3">
+                            <div class="warmer-status-indicator" id="warmer-status">
+                                <i class="fas fa-stop-circle fa-3x text-danger"></i>
+                                <p class="mt-2 mb-0">Stopped</p>
+                            </div>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-success btn-lg" id="start-warmer-btn">
+                                <i class="fas fa-play me-2"></i>Start Auto Warmer
+                            </button>
+                            <button class="btn btn-danger btn-lg" id="stop-warmer-btn" style="display: none;">
+                                <i class="fas fa-stop me-2"></i>Stop Auto Warmer
+                            </button>
+                        </div>
+                        <div class="mt-3" id="warmer-info" style="display: none;">
+                            <small class="text-muted">
+                                <div>Interval range: <span id="warmer-min-interval">15</span>-<span id="warmer-max-interval">45</span> seconds</div>
+                                <div>Connected: <span id="warmer-connected">0</span> contacts</div>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Direct Message Card -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-paper-plane me-2"></i>
+                            Send Direct Message
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="direct-message-form">
+                            <div class="mb-3">
+                                <label for="direct-message-contact" class="form-label">Select Contact</label>
+                                <select class="form-select" id="direct-message-contact" required>
+                                    <option value="">Select a connected contact</option>
+                                    <!-- Connected contacts will be populated here -->
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="direct-message-phone" class="form-label">Recipient Phone Number</label>
+                                <input type="tel" class="form-control" id="direct-message-phone" placeholder="62812345678" required>
+                                <div class="form-text">
+                                    <strong>Important:</strong> Include country code without '+' (e.g., 62 for Indonesia, 1 for US).<br>
+                                    Format: [country code][number] (e.g., 62812345678)
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="direct-message-text" class="form-label">Message</label>
+                                <textarea class="form-control" id="direct-message-text" rows="3" required></textarea>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-paper-plane me-2"></i>Send Message
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Configuration -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-cog me-2"></i>
+                            Configuration
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="config-form">
+                            <div class="mb-3">
+                                <label for="min-warming-interval" class="form-label">Min Warming Interval (seconds)</label>
+                                <input type="number" class="form-control" id="min-warming-interval" min="1" max="1440" value="1440">
+                            </div>
+                            <div class="mb-3">
+                                <label for="max-warming-interval" class="form-label">Max Warming Interval (seconds)</label>
+                                <input type="number" class="form-control" id="max-warming-interval" min="1" max="1440" value="1440">
+                            </div>
+
+                            <!-- Timeout settings moved to individual contacts -->
+                            <div class="mb-3">
+                                <label for="targetGroupName1" class="form-label">Target Group Name 1</label>
+                                <input type="text" class="form-control" id="targetGroupName1" placeholder="Enter group name">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="targetGroupName2" class="form-label">Target Group Name 2</label>
+                                <input type="text" class="form-control" id="targetGroupName2" placeholder="Enter group name">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="tulilutCookie" class="form-label">Tulilut Cookie</label>
+                                <input type="text" class="form-control" id="tulilutCookie" placeholder="Enter tulilut.xyz cookie value">
+                                <div class="form-text">Cookie value for tulilut.xyz API integration</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="tulilutResetTime" class="form-label">Tulilut Reset Time</label>
+                                <input type="time" class="form-control" id="tulilutResetTime" value="23:59">
+                                <div class="form-text">Time to reset tulilut device settings to limit 1</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="min-reply-delay" class="form-label">Min Reply Delay (seconds)</label>
+                                <input type="number" class="form-control" id="min-reply-delay" min="1" max="720" value="720">
+                                <div class="form-text">Minimum delay before sending a reply message</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="max-reply-delay" class="form-label">Max Reply Delay (seconds)</label>
+                                <input type="number" class="form-control" id="max-reply-delay" min="1" max="720" value="720">
+                                <div class="form-text">Maximum delay before sending a reply message</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="working-hours-only" checked>
+                                    <label class="form-check-label" for="working-hours-only">
+                                        Working hours only
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="row mb-3">
+                                <div class="col-6">
+                                    <label for="work-start" class="form-label">Start Time</label>
+                                    <input type="time" class="form-control" id="work-start" value="09:00">
+                                </div>
+                                <div class="col-6">
+                                    <label for="work-end" class="form-label">End Time</label>
+                                    <input type="time" class="form-control" id="work-end" value="18:00">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-save me-1"></i>Save Configuration
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-history me-2"></i>
+                            Recent Activity
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="activity-log" style="max-height: 300px; overflow-y: auto;">
+                            <!-- Activity log will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Modal -->
+    <div class="modal fade" id="qrModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fab fa-whatsapp me-2"></i>
+                        WhatsApp QR Code
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <p>Scan this QR code with WhatsApp on your phone for <strong id="qr-contact-name"></strong>:</p>
+                    <div id="qr-code-container">
+                        <img id="qr-code-image" src="" alt="QR Code" class="img-fluid">
+                    </div>
+                    <p class="text-muted mt-3">
+                        <small>Open WhatsApp on your phone → Settings → Linked Devices → Link a Device</small>
+                    </p>
+                    <div class="mt-3">
+                        <button type="button" class="btn btn-danger" id="stop-session-btn">
+                            <i class="fas fa-times-circle me-2"></i>Stop Session
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Contact Modal -->
+    <div class="modal fade" id="addContactModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Contact</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-contact-form">
+                        <div class="mb-3">
+                            <label for="contact-name" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="contact-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contact-phone" class="form-label">Phone Number *</label>
+                            <input type="tel" class="form-control" id="contact-phone" placeholder="62812345678" required>
+                            <div class="form-text">Include country code (e.g., 62 for Indonesia)</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contact-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="contact-email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="contact-notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="contact-notes" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contact-timeout-seconds" class="form-label">Timeout Seconds</label>
+                            <input type="number" class="form-control" id="contact-timeout-seconds" min="1" max="3600" value="60">
+                            <div class="form-text">Pause duration in seconds if max message limit is reached</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="contact-max-message-timeout" class="form-label">Max Message Timeout</label>
+                            <input type="number" class="form-control" id="contact-max-message-timeout" min="1" max="100" value="5">
+                            <div class="form-text">Maximum messages allowed per timeout period</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Multiple Daily Message Limits</label>
+                            <div class="card">
+                                <div class="card-body p-3">
+                                    <p class="text-muted small mb-2">Configure multiple daily message limits with timeouts. When a limit is reached, the system will wait for the specified timeout before moving to the next limit.</p>
+                                    
+                                    <div id="daily-limits-container">
+                                        <!-- Template for a single limit row -->
+                                        <div class="daily-limit-row mb-2 row">
+                                            <div class="col-5">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text">Limit 1</span>
+                                                    <input type="number" class="form-control daily-limit-value" min="0" max="1000" value="0" placeholder="Limit">
+                                                </div>
+                                            </div>
+                                            <div class="col-5">
+                                                <div class="input-group input-group-sm">
+                                                    <input type="number" class="form-control daily-limit-timeout" min="0" max="1440" value="0" placeholder="Timeout">
+                                                    <span class="input-group-text">minutes</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-2">
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-limit-btn" disabled>
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="add-daily-limit-btn">
+                                        <i class="fas fa-plus me-1"></i>Add Another Limit
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="form-text">Set to 0 for unlimited messages. Each limit activates after the previous one is reached.</div>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="contact-push" checked>
+                            <label class="form-check-label" for="contact-push">Enable Push Notifications</label>
+                            <div class="form-text">When enabled, this contact will receive Tulilut device settings updates</div>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="contact-warmer" checked>
+                            <label class="form-check-label" for="contact-warmer">Enable Auto Warming</label>
+                            <div class="form-text">When enabled, this contact will be included in the auto warming process</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" form="add-contact-form" class="btn btn-primary">Add Contact</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Contact Modal -->
+    <div class="modal fade" id="editContactModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Contact</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="edit-contact-form">
+                        <input type="hidden" id="edit-contact-id">
+                        <div class="mb-3">
+                            <label for="edit-contact-name" class="form-label">Name *</label>
+                            <input type="text" class="form-control" id="edit-contact-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-contact-phone" class="form-label">Phone Number *</label>
+                            <input type="tel" class="form-control" id="edit-contact-phone" placeholder="62812345678" required>
+                            <div class="form-text">Include country code (e.g., 62 for Indonesia)</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-contact-email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="edit-contact-email">
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-contact-notes" class="form-label">Notes</label>
+                            <textarea class="form-control" id="edit-contact-notes" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-contact-timeout-seconds" class="form-label">Timeout Seconds</label>
+                            <input type="number" class="form-control" id="edit-contact-timeout-seconds" min="1" max="3600" value="60">
+                            <div class="form-text">Pause duration in seconds if max message limit is reached</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit-contact-max-message-timeout" class="form-label">Max Message Timeout</label>
+                            <input type="number" class="form-control" id="edit-contact-max-message-timeout" min="1" max="100" value="5">
+                            <div class="form-text">Maximum messages allowed per timeout period</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Multiple Daily Message Limits</label>
+                            <div class="card">
+                                <div class="card-body p-3">
+                                    <p class="text-muted small mb-2">Configure multiple daily message limits with timeouts. When a limit is reached, the system will wait for the specified timeout before moving to the next limit.</p>
+                                    
+                                    <div id="edit-daily-limits-container">
+                                        <!-- Template for a single limit row -->
+                                        <div class="daily-limit-row mb-2 row">
+                                            <div class="col-5">
+                                                <div class="input-group input-group-sm">
+                                                    <span class="input-group-text">Limit 1</span>
+                                                    <input type="number" class="form-control daily-limit-value" min="0" max="1000" value="0" placeholder="Limit">
+                                                </div>
+                                            </div>
+                                            <div class="col-5">
+                                                <div class="input-group input-group-sm">
+                                                    <input type="number" class="form-control daily-limit-timeout" min="0" max="1440" value="0" placeholder="Timeout">
+                                                    <span class="input-group-text">minutes</span>
+                                                </div>
+                                            </div>
+                                            <div class="col-2">
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-limit-btn" disabled>
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="edit-add-daily-limit-btn">
+                                        <i class="fas fa-plus me-1"></i>Add Another Limit
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="form-text">Set to 0 for unlimited messages. Each limit activates after the previous one is reached.</div>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="edit-contact-push" checked>
+                            <label class="form-check-label" for="edit-contact-push">Enable Push Notifications</label>
+                            <div class="form-text">When enabled, this contact will receive Tulilut device settings updates</div>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="edit-contact-warmer" checked>
+                            <label class="form-check-label" for="edit-contact-warmer">Enable Auto Warming</label>
+                            <div class="form-text">When enabled, this contact will be included in the auto warming process</div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" form="edit-contact-form" class="btn btn-primary">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Template Modal -->
+    <div class="modal fade" id="addTemplateModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Message Template</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="add-template-form">
+                        <div class="mb-3">
+                            <label for="template-name" class="form-label">Template Name *</label>
+                            <input type="text" class="form-control" id="template-name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="template-category" class="form-label">Category</label>
+                            <select class="form-select" id="template-category">
+                                <option value="greeting">Greeting</option>
+                                <option value="check-in">Check-in</option>
+                                <option value="casual">Casual</option>
+                                <option value="business">Business</option>
+                                <option value="general">General</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="template-messages" class="form-label">Message Variations *</label>
+                            <div id="template-messages-container">
+                                <div class="input-group mb-2">
+                                    <input type="text" class="form-control template-message" placeholder="Enter message variation..." required>
+                                    <button type="button" class="btn btn-outline-danger remove-message" disabled>
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="add-message-variation">
+                                <i class="fas fa-plus me-1"></i>Add Variation
+                            </button>
+                            <div class="form-text">
+                                Use {name} for contact name, {timeOfDay} for time of day, {dayOfWeek} for day of week, etc.
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" form="add-template-form" class="btn btn-primary">Add Template</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
